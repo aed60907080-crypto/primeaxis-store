@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>متجر Prime Axis</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center;
+         font-family:"Segoe UI", Tahoma, sans-serif; background:#111220; color:#ececf1; padding:20px; box-sizing:border-box; }
+  h1 { margin:0 0 10px; font-size:2rem; background:linear-gradient(90deg, #a29bfe, #e84393); -webkit-background-clip:text;
+       background-clip:text; color:transparent; }
+  p { color:#a3a6b8; line-height:1.8; margin:0; }
+  .spin { width:34px; height:34px; margin:18px auto 0; border:3px solid #2a2850; border-top-color:#a29bfe; border-radius:50%;
+          animation:s 0.9s linear infinite; }
+  @keyframes s { to { transform:rotate(360deg); } }
+  button { margin-top:18px; font:inherit; font-weight:700; border:0; border-radius:999px; padding:10px 22px;
+           background:#6C5CE7; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>متجر Prime Axis</h1>
+  <p id="msg">جاري فتح المتجر...</p>
+  <div class="spin" id="spin"></div>
+  <button id="retry" hidden>حاول مرة أخرى</button>
+</main>
+<script>
+// Fixed link of the store. The secret code comes after # in the link the owner sends
+// (it is never sent to this site). The current store address is read from link.json,
+// which the store program updates every time it starts.
+(function () {
+  var msg = document.getElementById('msg'), spin = document.getElementById('spin'), retry = document.getElementById('retry');
+  function fail(text) { msg.textContent = text; spin.hidden = true; retry.hidden = false; }
+  function go() {
+    msg.textContent = 'جاري فتح المتجر...'; spin.hidden = false; retry.hidden = true;
+    var k = (location.hash.match(/k=([0-9a-f]+)/) || [])[1];
+    if (!k) { fail('هذا الرابط ناقص. اطلب رابط المتجر من صاحبه.'); return; }
+    fetch('link.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.url) { fail('المتجر مغلق الآن. حاول لاحقاً.'); return; }
+        location.replace(j.url + '/?k=' + k);
+      })
+      .catch(function () { fail('تعذر فتح المتجر. تأكد من الإنترنت وحاول مرة أخرى.'); });
+  }
+  retry.addEventListener('click', go);
+  go();
+})();
+</script>
+</body>
+</html>
