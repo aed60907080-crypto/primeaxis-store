@@ -35,13 +35,14 @@
   function fail(text) { msg.textContent = text; spin.hidden = true; retry.hidden = false; }
   function go() {
     msg.textContent = 'جاري فتح المتجر...'; spin.hidden = false; retry.hidden = true;
-    var k = (location.hash.match(/k=([0-9a-f]+)/) || [])[1];
-    if (!k) { fail('هذا الرابط ناقص. اطلب رابط المتجر من صاحبه.'); return; }
+    // k = رابط الزبائن، o = رابط الإدارة لهاتف صاحب المتجر
+    var m = location.hash.match(/\b(k|o)=([0-9a-f]+)/);
+    if (!m) { fail('هذا الرابط ناقص. اطلب رابط المتجر من صاحبه.'); return; }
     fetch('link.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j.url) { fail('المتجر مغلق الآن. حاول لاحقاً.'); return; }
-        location.replace(j.url + '/?k=' + k);
+        location.replace(j.url + '/?' + m[1] + '=' + m[2]);
       })
       .catch(function () { fail('تعذر فتح المتجر. تأكد من الإنترنت وحاول مرة أخرى.'); });
   }
