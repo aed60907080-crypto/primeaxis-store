@@ -7,46 +7,418 @@
 <meta name="robots" content="noindex, nofollow">
 <title>متجر Prime Axis</title>
 <style>
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center;
-         font-family:"Segoe UI", Tahoma, sans-serif; background:#111220; color:#ececf1; padding:20px; box-sizing:border-box; }
-  h1 { margin:0 0 10px; font-size:2rem; background:linear-gradient(90deg, #a29bfe, #e84393); -webkit-background-clip:text;
-       background-clip:text; color:transparent; }
-  p { color:#a3a6b8; line-height:1.8; margin:0; }
-  .spin { width:34px; height:34px; margin:18px auto 0; border:3px solid #2a2850; border-top-color:#a29bfe; border-radius:50%;
+  :root { --bg:#111220; --card:#1b1c30; --soft:#232442; --line:#2a2850; --text:#ececf1; --muted:#a3a6b8;
+          --accent:#6C5CE7; --accent2:#a29bfe; --pink:#e84393; --ok:#00b894; --warn:#fdcb6e; --wa:#25d366; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:"Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--text); }
+  button, input, textarea { font:inherit; }
+  h1.brand { margin:0; font-size:1.7rem; background:linear-gradient(90deg, var(--accent2), var(--pink)); -webkit-background-clip:text;
+             background-clip:text; color:transparent; }
+  [hidden] { display:none !important; }
+
+  /* شاشة الفتح */
+  #gate { min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #gate h1.brand { font-size:2rem; margin-bottom:10px; }
+  #gate p { color:var(--muted); line-height:1.8; margin:0; }
+  .spin { width:34px; height:34px; margin:18px auto 0; border:3px solid var(--line); border-top-color:var(--accent2); border-radius:50%;
           animation:s 0.9s linear infinite; }
   @keyframes s { to { transform:rotate(360deg); } }
-  button { margin-top:18px; font:inherit; font-weight:700; border:0; border-radius:999px; padding:10px 22px;
-           background:#6C5CE7; color:#fff; cursor:pointer; }
+  .btn { font-weight:700; border:0; border-radius:999px; padding:10px 22px; background:var(--accent); color:#fff; cursor:pointer; }
+  .btn:disabled { background:var(--line); color:var(--muted); cursor:not-allowed; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  .btn.wa { background:var(--wa); color:#06301a; }
+  #retry { margin-top:18px; }
+
+  /* النسخة الاحتياطية */
+  #shop { max-width:1100px; margin:0 auto; padding:16px 16px 100px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .note { background:var(--soft); border:1px solid var(--line); border-radius:14px; padding:12px 14px; color:var(--muted);
+          line-height:1.7; margin-bottom:12px; }
+  .note b { color:var(--text); }
+  .note.back { border-color:var(--ok); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .search { width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); }
+  nav.filters { display:flex; gap:8px; overflow-x:auto; padding:10px 0; }
+  nav.filters button { flex:none; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px;
+                       padding:6px 14px; cursor:pointer; }
+  nav.filters button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; }
+  .media { aspect-ratio:1; background:linear-gradient(135deg, var(--soft), var(--line)); }
+  .media img { width:100%; height:100%; object-fit:cover; display:block; }
+  .body { padding:10px 12px 12px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .cat { font-size:.75rem; color:var(--accent2); }
+  .name { font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+  .price { font-weight:800; color:var(--warn); unicode-bidi:isolate; direction:ltr; text-align:right; }
+  .stock { font-size:.8rem; color:var(--muted); }
+  .stock.low { color:var(--warn); }
+  .stock.out { color:var(--pink); }
+  .sws { display:flex; flex-wrap:wrap; gap:6px; }
+  .sw { min-width:30px; height:30px; padding:0 8px; border-radius:999px; border:2px solid var(--line); cursor:pointer; color:var(--text);
+        background:var(--soft); font-size:.75rem; }
+  .sw.dot { width:30px; padding:0; }
+  .sw.on { border-color:var(--accent2); box-shadow:0 0 0 2px var(--accent2); }
+  .sw:disabled { opacity:.35; cursor:not-allowed; }
+  .add { margin-top:auto; }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+
+  .fab { position:fixed; bottom:16px; left:16px; z-index:5; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .fab .n { display:inline-block; min-width:22px; margin-inline-start:6px; padding:0 6px; border-radius:999px; background:#fff; color:var(--accent); }
+
+  dialog { width:min(560px, calc(100vw - 32px)); max-height:calc(100vh - 32px); border:1px solid var(--line); border-radius:18px;
+           background:var(--card); color:var(--text); padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  .dlg { padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .dlg h2 { margin:0; font-size:1.2rem; display:flex; justify-content:space-between; align-items:center; }
+  .x { border:0; background:transparent; color:var(--muted); font-size:1.4rem; cursor:pointer; }
+  .line { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+  .line .t { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .line .t small { color:var(--muted); display:block; }
+  .qty { display:flex; align-items:center; gap:4px; }
+  .qty button { width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--text); cursor:pointer; }
+  .total { display:flex; justify-content:space-between; font-weight:800; font-size:1.1rem; }
+  .form { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .form label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted); }
+  .form label.full { grid-column:1 / -1; }
+  .form input, .form textarea { padding:9px 11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); }
+  .msg { min-height:1.2em; color:var(--pink); line-height:1.6; }
+  .msg.ok { color:var(--ok); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  @media (max-width:420px) { .grid { grid-template-columns:repeat(2, 1fr); gap:8px; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>متجر Prime Axis</h1>
-  <p id="msg">جاري فتح المتجر...</p>
-  <div class="spin" id="spin"></div>
-  <button id="retry" hidden>حاول مرة أخرى</button>
+<main id="gate">
+  <div>
+    <h1 class="brand">متجر Prime Axis</h1>
+    <p id="msg">جاري فتح المتجر...</p>
+    <div class="spin" id="spin"></div>
+    <button class="btn" id="retry" hidden>حاول مرة أخرى</button>
+  </div>
 </main>
+
+<div id="shop" hidden>
+  <header>
+    <h1 class="brand">متجر Prime Axis</h1>
+    <span class="stock" id="updated"></span>
+  </header>
+  <div class="note" id="offNote"></div>
+  <div class="note back" id="backNote" hidden>
+    <span>✅ المتجر عاد للعمل الآن.</span>
+    <button class="btn" id="backBtn">افتح المتجر</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="🔍 ابحث عن منتج...">
+  <nav class="filters" id="filters"></nav>
+  <section class="grid" id="grid"></section>
+  <p class="empty" id="empty" hidden>لا توجد منتجات مطابقة.</p>
+  <button class="btn fab" id="fab">🛒 العربة<span class="n" id="count">0</span></button>
+</div>
+
+<dialog id="cartDlg">
+  <div class="dlg">
+    <h2>🛒 العربة <button class="x" id="close" aria-label="إغلاق">×</button></h2>
+    <div id="lines"></div>
+    <div class="total"><span>الإجمالي</span><span id="total" dir="ltr"></span></div>
+    <div class="form" id="form">
+      <label class="full">الاسم *<input id="fName" autocomplete="name" maxlength="60"></label>
+      <label>الهاتف<input id="fPhone" type="tel" autocomplete="tel" maxlength="20"></label>
+      <label>المنطقة<input id="fArea" maxlength="40"></label>
+      <label>القطعة<input id="fBlock" maxlength="10"></label>
+      <label>الشارع<input id="fStreet" maxlength="40"></label>
+      <label>المنزل<input id="fHouse" maxlength="20"></label>
+      <label class="full">ملاحظات<textarea id="fNotes" rows="2" maxlength="300"></textarea></label>
+    </div>
+    <p class="msg" id="cartMsg"></p>
+    <div class="row">
+      <button class="btn wa" id="send">📲 إرسال الطلب عبر واتساب</button>
+      <button class="btn ghost" id="clear" hidden>تفريغ العربة</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
-// Fixed link of the store. The secret code comes after # in the link the owner sends
-// (it is never sent to this site). The current store address is read from link.json,
-// which the store program updates every time it starts.
+// الرابط الثابت للمتجر. الرمز السري بعد # في الرابط الذي يرسله صاحب المتجر (لا يُرسل لهذا الموقع).
+// 1) إذا كان جهاز المتجر يعمل: ننتقل إلى رابطه الحالي (link.json).
+// 2) إذا كان مغلقاً: نعرض النسخة الاحتياطية (offline/، مشفرة بالرمز السري) ويُرسل الطلب عبر واتساب.
 (function () {
-  var msg = document.getElementById('msg'), spin = document.getElementById('spin'), retry = document.getElementById('retry');
-  function fail(text) { msg.textContent = text; spin.hidden = true; retry.hidden = false; }
-  function go() {
-    msg.textContent = 'جاري فتح المتجر...'; spin.hidden = false; retry.hidden = true;
-    // k = رابط الزبائن، o = رابط الإدارة لهاتف صاحب المتجر
-    var m = location.hash.match(/\b(k|o)=([0-9a-f]+)/);
-    if (!m) { fail('هذا الرابط ناقص. اطلب رابط المتجر من صاحبه.'); return; }
-    fetch('link.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j.url) { fail('المتجر مغلق الآن. حاول لاحقاً.'); return; }
-        location.replace(j.url + '/?' + m[1] + '=' + m[2]);
-      })
-      .catch(function () { fail('تعذر فتح المتجر. تأكد من الإنترنت وحاول مرة أخرى.'); });
+  var $ = function (id) { return document.getElementById(id); };
+  var hash = location.hash.match(/\b(k|o)=([0-9a-f]+)/);
+  var store = null, live = null, cart = [], filter = '', timer = null;
+  var CART_KEY = 'pa-offline-cart', FORM_KEY = 'pa-offline-form';
+
+  function fail(text) { $('msg').textContent = text; $('spin').hidden = true; $('retry').hidden = false; }
+  function getJson(path) {
+    return fetch(path + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
   }
-  retry.addEventListener('click', go);
+  function getBin(path, fresh) {
+    return fetch(path + (fresh ? '?t=' + Date.now() : ''), { cache: fresh ? 'no-store' : 'default' })
+      .then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); });
+  }
+  // هل جهاز المتجر يعمل؟ (رابطه يجيب خلال 8 ثوانٍ)
+  function liveUrl() {
+    return getJson('link.json').then(function (j) {
+      if (!j.url) return null;
+      var c = window.AbortController ? new AbortController() : null;
+      var t = setTimeout(function () { if (c) c.abort(); }, 8000);
+      return fetch(j.url + '/api/alive?t=' + Date.now(), { cache: 'no-store', signal: c ? c.signal : undefined })
+        .then(function (r) { clearTimeout(t); return r.ok ? j.url : null; })
+        .catch(function () { clearTimeout(t); return null; });
+    });
+  }
+  function openLive(url) { location.replace(url + '/?' + hash[1] + '=' + hash[2]); }
+
+  // ---------- فك التشفير (AES-GCM بمفتاح من الرمز السري) ----------
+  function keyFrom(text) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (d) {
+      return crypto.subtle.importKey('raw', d, 'AES-GCM', false, ['decrypt']);
+    });
+  }
+  function unseal(key, buf) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
+  }
+
+  function go() {
+    $('msg').textContent = 'جاري فتح المتجر...'; $('spin').hidden = false; $('retry').hidden = true;
+    if (!hash) { fail('هذا الرابط ناقص. اطلب رابط المتجر من صاحبه.'); return; }
+    liveUrl().then(function (url) {
+      if (url) openLive(url); else offline();
+    }, function () { offline(); });
+  }
+
+  function offline() {
+    if (!window.crypto || !crypto.subtle) { fail('المتجر مغلق الآن. حاول لاحقاً.'); return; }
+    var shareToken = hash[1] === 'k' ? Promise.resolve(hash[2]) :
+      Promise.all([keyFrom('primeaxis-owner:' + hash[2]), getBin('offline/okey.bin', true)])
+        .then(function (r) { return unseal(r[0], r[1]); })
+        .then(function (b) { return new TextDecoder().decode(b); });
+    var key;
+    shareToken.then(function (k) { return keyFrom('primeaxis-offline:' + k); })
+      .then(function (k) { key = k; return getBin('offline/catalog.bin', true); })
+      .then(function (buf) { return unseal(key, buf); })
+      .then(function (plain) {
+        store = JSON.parse(new TextDecoder().decode(plain));
+        store.key = key;
+        showShop();
+      })
+      .catch(function (e) {
+        if (e === 404) fail('المتجر مغلق الآن. حاول لاحقاً.');
+        else if (e && e.name === 'OperationError') fail('هذا الرابط قديم. اطلب الرابط الجديد من صاحب المتجر.');
+        else fail('تعذر فتح المتجر. تأكد من الإنترنت وحاول مرة أخرى.');
+      });
+  }
+
+  // ---------- عرض النسخة الاحتياطية ----------
+  function fmt(v) { return Number(v).toFixed(store.dec) + ' ' + store.cur; }
+  function product(id) { for (var i = 0; i < store.products.length; i++) if (store.products[i].id === id) return store.products[i]; return null; }
+  function available(p, color) {
+    if (!p) return 0;
+    if (!p.col.length) return p.s;
+    for (var i = 0; i < p.col.length; i++) if (p.col[i].n === color) return p.col[i].q;
+    return 0;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function showShop() {
+    $('gate').hidden = true; $('shop').hidden = false;
+    $('offNote').innerHTML = '';
+    $('offNote').append(el('b', null, '📴 المتجر يستقبل الطلبات الآن عبر واتساب. '),
+      document.createTextNode(hash[1] === 'o'
+        ? 'جهاز المتجر مغلق، والزبائن يرون هذه النسخة ويرسلون طلباتهم إلى واتساب المتجر.'
+        : 'اختر المنتجات ثم أرسل الطلب، وسيؤكده لك صاحب المتجر. الكميات المعروضة قد لا تكون محدّثة.'));
+    $('updated').textContent = 'آخر تحديث: ' + store.updated;
+    try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]').filter(function (c) { return product(c.id); }); } catch (e) { cart = []; }
+    try {
+      var f = JSON.parse(localStorage.getItem(FORM_KEY) || '{}');
+      ['fName', 'fPhone', 'fArea', 'fBlock', 'fStreet', 'fHouse'].forEach(function (id) { if (f[id]) $(id).value = f[id]; });
+    } catch (e) {}
+    var cats = [];
+    store.products.forEach(function (p) { if (p.c && cats.indexOf(p.c) < 0) cats.push(p.c); });
+    var nav = $('filters');
+    [''].concat(cats).forEach(function (c) {
+      var b = el('button', c === filter ? 'on' : '', c || 'الكل');
+      b.addEventListener('click', function () {
+        filter = c;
+        Array.prototype.forEach.call(nav.children, function (x) { x.classList.toggle('on', x === b); });
+        renderGrid();
+      });
+      nav.append(b);
+    });
+    nav.hidden = cats.length < 2;
+    renderGrid();
+    updateCount();
+    loadImages();
+    timer = setInterval(checkBack, 30000);
+  }
+
+  function renderGrid() {
+    var grid = $('grid'), q = $('q').value.trim().toLowerCase(), shown = 0;
+    grid.innerHTML = '';
+    store.products.forEach(function (p) {
+      if (filter && p.c !== filter) return;
+      if (q && (p.n + ' ' + p.c).toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      grid.append(card(p));
+    });
+    $('empty').hidden = shown > 0;
+  }
+
+  function card(p) {
+    var c = el('article', 'card'), media = el('div', 'media'), body = el('div', 'body');
+    if (p.url) { var img = el('img'); img.src = p.url; img.alt = p.n; media.append(img); }
+    media.dataset.id = p.id;
+    var stock = el('span', 'stock');
+    var add = el('button', 'btn add', '🛒 أضف للعربة');
+    var chosen = '';
+    function refresh() {
+      var have = p.col.length ? (chosen ? available(p, chosen) : p.s) : p.s;
+      stock.className = 'stock' + (have <= 0 ? ' out' : have <= 5 ? ' low' : '');
+      stock.textContent = have <= 0 ? 'نفدت الكمية' : have <= 5 ? 'باقي ' + have + ' فقط' : 'متوفر';
+      add.disabled = p.s <= 0 || (chosen && have <= 0);
+    }
+    body.append(el('span', 'cat', p.c), el('span', 'name', p.n), el('span', 'price', fmt(p.p)));
+    if (p.col.length) {
+      var sws = el('div', 'sws');
+      p.col.forEach(function (col) {
+        var b = el('button', 'sw' + (col.c ? ' dot' : ''), col.c ? '' : col.n);
+        b.type = 'button'; b.title = col.n; b.setAttribute('aria-label', col.n);
+        if (col.c) b.style.background = col.c;
+        b.disabled = col.q <= 0;
+        b.addEventListener('click', function () {
+          chosen = col.n;
+          Array.prototype.forEach.call(sws.children, function (x) { x.classList.toggle('on', x === b); });
+          refresh();
+        });
+        sws.append(b);
+      });
+      body.append(sws);
+    }
+    body.append(stock, add);
+    add.addEventListener('click', function () {
+      if (p.col.length && !chosen) { stock.className = 'stock out'; stock.textContent = 'اختر اللون أولاً'; return; }
+      var line = null;
+      cart.forEach(function (x) { if (x.id === p.id && x.color === chosen) line = x; });
+      var have = available(p, chosen);
+      if (line && line.qty >= have) { stock.className = 'stock out'; stock.textContent = 'هذه كل الكمية المتوفرة'; return; }
+      if (line) line.qty++; else cart.push({ id: p.id, color: chosen, qty: 1 });
+      saveCart();
+      add.textContent = '✓ تمت الإضافة';
+      setTimeout(function () { add.textContent = '🛒 أضف للعربة'; }, 1200);
+    });
+    refresh();
+    c.append(media, body);
+    return c;
+  }
+
+  // الصور المصغرة مشفرة أيضاً: نفكها 4 في كل مرة
+  function loadImages() {
+    var queue = store.products.filter(function (p) { return p.img; }), running = 0;
+    function next() {
+      if (!queue.length) return;
+      var p = queue.shift(); running++;
+      getBin(p.img).then(function (buf) { return unseal(store.key, buf); }).then(function (plain) {
+        var bytes = new Uint8Array(plain), nl = bytes.indexOf(10);
+        var type = new TextDecoder().decode(bytes.subarray(0, nl));
+        p.url = URL.createObjectURL(new Blob([bytes.subarray(nl + 1)], { type: type }));
+        var m = document.querySelector('.media[data-id="' + p.id + '"]');
+        if (m && !m.firstChild) { var img = el('img'); img.src = p.url; img.alt = p.n; m.append(img); }
+      }).catch(function () {}).then(function () { running--; next(); });
+    }
+    for (var i = 0; i < 4; i++) next();
+  }
+
+  // ---------- العربة والطلب عبر واتساب ----------
+  function saveCart() {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
+    updateCount();
+  }
+  function updateCount() {
+    var n = 0;
+    cart.forEach(function (x) { n += x.qty; });
+    $('count').textContent = n;
+  }
+  function cartTotal() {
+    var t = 0;
+    cart.forEach(function (x) { t += product(x.id).p * x.qty; });
+    return t;
+  }
+  function renderCart() {
+    var box = $('lines');
+    box.innerHTML = '';
+    if (!cart.length) box.append(el('p', 'empty', 'العربة فارغة.'));
+    cart.forEach(function (x, i) {
+      var p = product(x.id), line = el('div', 'line'), t = el('div', 't');
+      t.append(el('span', null, p.n), el('small', null, (x.color ? 'اللون: ' + x.color + ' · ' : '') + fmt(p.p)));
+      var q = el('div', 'qty'), minus = el('button', null, '−'), plus = el('button', null, '+');
+      minus.setAttribute('aria-label', 'إنقاص'); plus.setAttribute('aria-label', 'زيادة');
+      minus.addEventListener('click', function () { x.qty--; if (x.qty <= 0) cart.splice(i, 1); saveCart(); renderCart(); });
+      plus.addEventListener('click', function () { if (x.qty < available(p, x.color)) { x.qty++; saveCart(); renderCart(); } });
+      q.append(minus, el('span', null, String(x.qty)), plus);
+      line.append(t, q);
+      box.append(line);
+    });
+    $('total').textContent = fmt(cartTotal());
+    var phone = waNumber();
+    $('send').disabled = !cart.length || !phone;
+    if (!phone) { $('cartMsg').className = 'msg'; $('cartMsg').textContent = 'لا يوجد رقم لاستقبال الطلبات الآن. حاول لاحقاً.'; }
+  }
+  // رقم المتجر بصيغة واتساب (رقم كويتي من 8 أرقام: نضيف 965)
+  function waNumber() {
+    var d = String(store.phone || '').replace(/\D/g, '');
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.length === 8) d = '965' + d;
+    return d.length >= 8 ? d : '';
+  }
+  function send() {
+    var name = $('fName').value.trim(), msg = $('cartMsg');
+    msg.className = 'msg';
+    if (!name) { msg.textContent = 'اكتب اسمك أولاً.'; $('fName').focus(); return; }
+    var form = {};
+    ['fName', 'fPhone', 'fArea', 'fBlock', 'fStreet', 'fHouse'].forEach(function (id) { form[id] = $(id).value.trim(); });
+    try { localStorage.setItem(FORM_KEY, JSON.stringify(form)); } catch (e) {}
+    var address = [form.fArea && 'المنطقة ' + form.fArea, form.fBlock && 'قطعة ' + form.fBlock,
+                   form.fStreet && 'شارع ' + form.fStreet, form.fHouse && 'منزل ' + form.fHouse].filter(Boolean).join('، ');
+    var text = ['🛒 طلب جديد من متجر Prime Axis', 'الاسم: ' + name];
+    if (form.fPhone) text.push('الهاتف: ' + form.fPhone);
+    if (address) text.push('العنوان: ' + address);
+    var notes = $('fNotes').value.trim();
+    if (notes) text.push('ملاحظات: ' + notes);
+    text.push('');
+    cart.forEach(function (x, i) {
+      var p = product(x.id);
+      text.push((i + 1) + ') ' + p.n + (x.color ? ' (' + x.color + ')' : '') + ' × ' + x.qty + ' = ' + fmt(p.p * x.qty));
+    });
+    text.push('', 'الإجمالي: ' + fmt(cartTotal()));
+    var url = 'https://wa.me/' + waNumber() + '?text=' + encodeURIComponent(text.join('\n'));
+    var w = window.open(url, '_blank', 'noopener');
+    if (!w) location.href = url;
+    msg.className = 'msg ok';
+    msg.textContent = '✅ تم فتح واتساب. اضغط إرسال هناك لإتمام طلبك، ثم فرّغ العربة.';
+    $('clear').hidden = false;
+  }
+
+  // إذا عاد جهاز المتجر للعمل: ننتقل إليه (أو نعرض زراً إذا كانت في العربة منتجات)
+  function checkBack() {
+    liveUrl().then(function (url) {
+      if (!url) return;
+      live = url;
+      if (!cart.length && !$('cartDlg').open) { clearInterval(timer); openLive(url); }
+      else $('backNote').hidden = false;
+    }, function () {});
+  }
+
+  $('retry').addEventListener('click', go);
+  $('q').addEventListener('input', renderGrid);
+  $('fab').addEventListener('click', function () {
+    $('cartMsg').textContent = ''; $('clear').hidden = true;
+    renderCart();
+    if ($('cartDlg').showModal) $('cartDlg').showModal(); else $('cartDlg').setAttribute('open', '');
+  });
+  $('close').addEventListener('click', function () { $('cartDlg').close(); });
+  $('send').addEventListener('click', send);
+  $('clear').addEventListener('click', function () {
+    cart = []; saveCart(); renderCart(); renderGrid(); $('clear').hidden = true;
+    $('cartMsg').className = 'msg ok'; $('cartMsg').textContent = 'تم تفريغ العربة.';
+  });
+  $('backBtn').addEventListener('click', function () { if (live) openLive(live); });
   go();
 })();
 </script>
